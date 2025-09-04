@@ -13,17 +13,12 @@ client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY", "default_key"))
 # Constants
 USER_DATA_FILE = "users.csv"
 DOMAINS = [
-    "Web Development",
-    "Mobile App Development", 
-    "Data Science & Analytics",
-    "Machine Learning & AI",
-    "Game Development",
-    "Desktop Applications",
-    "DevOps & Cloud",
-    "Cybersecurity",
-    "Blockchain & Cryptocurrency",
+    "Web Development", "Mobile App Development", "Data Science & Analytics",
+    "Machine Learning & AI", "Game Development", "Desktop Applications",
+    "DevOps & Cloud", "Cybersecurity", "Blockchain & Cryptocurrency",
     "IoT & Hardware"
 ]
+
 
 def initialize_session_state():
     """Initialize all session state variables"""
@@ -46,9 +41,11 @@ def initialize_session_state():
     if 'step_completed' not in st.session_state:
         st.session_state.step_completed = []
 
+
 def hash_password(password):
     """Hash a password using SHA-256"""
     return hashlib.sha256(password.encode()).hexdigest()
+
 
 def load_users():
     """Load users from CSV file"""
@@ -63,6 +60,7 @@ def load_users():
     except Exception as e:
         st.error(f"Error loading user data: {e}")
         return pd.DataFrame(columns=['username', 'email', 'password_hash'])
+
 
 def save_user(username, email, password):
     """Save a new user to CSV file"""
@@ -80,6 +78,7 @@ def save_user(username, email, password):
         st.error(f"Error saving user: {e}")
         return False
 
+
 def authenticate_user(username, password):
     """Authenticate user credentials"""
     try:
@@ -93,20 +92,23 @@ def authenticate_user(username, password):
         st.error(f"Error authenticating user: {e}")
         return False
 
+
 def user_exists(username, email):
     """Check if user already exists"""
     try:
         users_df = load_users()
-        return ((users_df['username'] == username) | (users_df['email'] == email)).any()
+        return ((users_df['username'] == username) |
+                (users_df['email'] == email)).any()
     except Exception as e:
         st.error(f"Error checking user existence: {e}")
         return True
+
 
 def generate_projects(domain):
     """Generate project suggestions using Gemini API"""
     try:
         prompt = f"""
-        Generate 5 practical project ideas for the domain: {domain}
+        Generate few practical project ideas for the domain: {domain}
         
         For each project, provide:
         1. Project name
@@ -116,15 +118,13 @@ def generate_projects(domain):
         
         Return the response as a JSON array with objects containing: name, description, difficulty, time_estimate
         """
-        
+
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=prompt,
             config=types.GenerateContentConfig(
-                response_mime_type="application/json"
-            )
-        )
-        
+                response_mime_type="application/json"))
+
         if response.text:
             projects = json.loads(response.text)
             return projects
@@ -132,6 +132,7 @@ def generate_projects(domain):
     except Exception as e:
         st.error(f"Error generating projects: {e}")
         return []
+
 
 def generate_project_steps(project_name, project_description):
     """Generate detailed steps for a specific project using Gemini API"""
@@ -144,21 +145,20 @@ def generate_project_steps(project_name, project_description):
         For each step, provide:
         1. summary: A brief overview of what this step accomplishes (1-2 sentences)
         2. concepts: Key concepts and technologies involved in this step
-        3. process: Detailed explanation of how to complete this step
-        4. code_example: Sample code or pseudocode if applicable (optional)
-        5. tips: Helpful tips or best practices for this step
+        3. theory: Provide a concise and little detailed explanation of the concepts involved and how are they used in this step or in the project. Make sure to explain the theory behind the concepts. make sure to provide the results as bullet points.
+        4. process: Detailed explanation of how to complete this step
+        5. code_example: Sample code or pseudocode if applicable (optional)
+        6. tips: Helpful tips or best practices for this step
         
-        Return the response as a JSON array with objects containing: summary, concepts, process, code_example, tips
+        Return the response as a JSON array with objects containing: summary, concepts, theory, process, code_example, tips
         """
-        
+
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=prompt,
             config=types.GenerateContentConfig(
-                response_mime_type="application/json"
-            )
-        )
-        
+                response_mime_type="application/json"))
+
         if response.text:
             steps = json.loads(response.text)
             return steps
@@ -166,6 +166,7 @@ def generate_project_steps(project_name, project_description):
     except Exception as e:
         st.error(f"Error generating project steps: {e}")
         return []
+
 
 def get_ai_assistance(question, project_context, current_step_context):
     """Get AI assistance for user questions"""
@@ -186,21 +187,20 @@ def get_ai_assistance(question, project_context, current_step_context):
         
         Keep the response concise but comprehensive.
         """
-        
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=prompt
-        )
-        
+
+        response = client.models.generate_content(model="gemini-2.5-flash",
+                                                  contents=prompt)
+
         return response.text if response.text else "I apologize, but I couldn't generate a response. Please try rephrasing your question."
     except Exception as e:
         return f"Error getting AI assistance: {e}"
 
+
 def landing_page():
     """Display the landing page"""
-    st.title("🚀 ProjectAI Learning Platform")
+    st.title("🚀 Your Missing AI Mentor")
     st.subheader("Personalized Project-Based Learning with AI Guidance")
-    
+
     st.markdown("""
     Welcome to ProjectAI! Our platform combines the power of artificial intelligence with hands-on project learning to help you master new skills and advance your career.
     
@@ -211,35 +211,37 @@ def landing_page():
     - 📊 **Progress Tracking** - Monitor your learning journey
     - 💡 **Interactive Learning** - Ask questions and get contextual responses
     """)
-    
+
     col1, col2 = st.columns(2)
-    
+
     with col1:
         if st.button("🔑 Login", use_container_width=True):
             st.session_state.page = "login"
             st.rerun()
-    
+
     with col2:
         if st.button("📝 Sign Up", use_container_width=True):
             st.session_state.page = "signup"
             st.rerun()
 
+
 def login_page():
     """Display the login page"""
     st.title("🔑 Login")
-    
+
     with st.form("login_form"):
         username = st.text_input("Username")
         password = st.text_input("Password", type="password")
-        
+
         col1, col2 = st.columns(2)
         with col1:
-            login_button = st.form_submit_button("Login", use_container_width=True)
+            login_button = st.form_submit_button("Login",
+                                                 use_container_width=True)
         with col2:
             if st.form_submit_button("Back to Home", use_container_width=True):
                 st.session_state.page = "landing"
                 st.rerun()
-        
+
         if login_button:
             if username and password:
                 if authenticate_user(username, password):
@@ -253,31 +255,33 @@ def login_page():
                     st.error("Invalid username or password")
             else:
                 st.error("Please fill in all fields")
-    
+
     st.markdown("---")
     st.markdown("Don't have an account?")
     if st.button("Sign Up Here"):
         st.session_state.page = "signup"
         st.rerun()
 
+
 def signup_page():
     """Display the signup page"""
     st.title("📝 Sign Up")
-    
+
     with st.form("signup_form"):
         username = st.text_input("Username")
         email = st.text_input("Email")
         password = st.text_input("Password", type="password")
         confirm_password = st.text_input("Confirm Password", type="password")
-        
+
         col1, col2 = st.columns(2)
         with col1:
-            signup_button = st.form_submit_button("Sign Up", use_container_width=True)
+            signup_button = st.form_submit_button("Sign Up",
+                                                  use_container_width=True)
         with col2:
             if st.form_submit_button("Back to Home", use_container_width=True):
                 st.session_state.page = "landing"
                 st.rerun()
-        
+
         if signup_button:
             if username and email and password and confirm_password:
                 if password == confirm_password:
@@ -289,26 +293,28 @@ def signup_page():
                             st.session_state.page = "login"
                             st.rerun()
                         else:
-                            st.error("Error creating account. Please try again.")
+                            st.error(
+                                "Error creating account. Please try again.")
                     else:
                         st.error("Username or email already exists")
                 else:
                     st.error("Passwords do not match")
             else:
                 st.error("Please fill in all fields")
-    
+
     st.markdown("---")
     st.markdown("Already have an account?")
     if st.button("Login Here"):
         st.session_state.page = "login"
         st.rerun()
 
+
 def dashboard():
     """Display the main dashboard"""
     # Header with user info and logout
     col1, col2 = st.columns([3, 1])
     with col1:
-        st.title(f"Welcome back, {st.session_state.username}! 👋")
+        st.title(f"Welcome {st.session_state.username}! 👋")
     with col2:
         if st.button("Logout"):
             # Reset session state
@@ -316,59 +322,69 @@ def dashboard():
                 del st.session_state[key]
             initialize_session_state()
             st.rerun()
-    
+
     st.markdown("---")
-    
+
     # Domain selection
     if not st.session_state.selected_domain:
         st.subheader("🎯 Choose Your Learning Domain")
         st.markdown("Select a domain to get personalized project suggestions:")
-        
+
         selected_domain = st.selectbox("Select Domain", [""] + DOMAINS)
-        
-        if selected_domain and st.button("Get Project Suggestions", use_container_width=True):
+
+        if selected_domain and st.button("Get Project Suggestions",
+                                         use_container_width=True):
             st.session_state.selected_domain = selected_domain
             with st.spinner("Generating personalized projects..."):
                 projects = generate_projects(selected_domain)
                 st.session_state.projects = projects
             st.rerun()
-    
+
     # Project selection
     elif not st.session_state.selected_project and st.session_state.projects:
         st.subheader(f"📁 Projects for {st.session_state.selected_domain}")
-        
+
         if st.button("← Choose Different Domain"):
             st.session_state.selected_domain = ""
             st.session_state.projects = []
             st.rerun()
-        
+
         for i, project in enumerate(st.session_state.projects):
-            with st.expander(f"🚀 {project.get('name', 'Project')} - {project.get('difficulty', 'Unknown')} Level"):
-                st.write(f"**Description:** {project.get('description', 'No description available')}")
-                st.write(f"**Estimated Time:** {project.get('time_estimate', 'Not specified')}")
-                
+            with st.expander(
+                    f"🚀 {project.get('name', 'Project')} - {project.get('difficulty', 'Unknown')} Level"
+            ):
+                st.write(
+                    f"**Description:** {project.get('description', 'No description available')}"
+                )
+                st.write(
+                    f"**Estimated Time:** {project.get('time_estimate', 'Not specified')}"
+                )
+
                 if st.button(f"Start This Project", key=f"select_project_{i}"):
                     st.session_state.selected_project = project
                     with st.spinner("Generating project steps..."):
-                        steps = generate_project_steps(project.get('name', ''), project.get('description', ''))
+                        steps = generate_project_steps(
+                            project.get('name', ''),
+                            project.get('description', ''))
                         st.session_state.project_steps = steps
                         st.session_state.current_step = 0
                         st.session_state.step_completed = [False] * len(steps)
                     st.rerun()
-    
+
     # Project execution
     elif st.session_state.selected_project and st.session_state.project_steps:
         project_workspace()
-    
+
     else:
         st.info("No projects available. Please try selecting a domain again.")
+
 
 def project_workspace():
     """Display the project workspace with step-by-step guidance"""
     project = st.session_state.selected_project
     steps = st.session_state.project_steps
     current_step = st.session_state.current_step
-    
+
     # Header
     col1, col2 = st.columns([3, 1])
     with col1:
@@ -380,87 +396,109 @@ def project_workspace():
             st.session_state.current_step = 0
             st.session_state.step_completed = []
             st.rerun()
-    
+
     # Progress tracking
     completed_steps = sum(st.session_state.step_completed)
     total_steps = len(steps)
     progress = completed_steps / total_steps if total_steps > 0 else 0
-    
+
     st.progress(progress)
     st.write(f"**Progress:** {completed_steps}/{total_steps} steps completed")
-    
+
     if total_steps > 0:
         # Current step display
         st.markdown("---")
         st.subheader(f"📋 Step {current_step + 1} of {total_steps}")
-        
+
         if current_step < len(steps):
             current_step_data = steps[current_step]
-            
+
             # Display step summary
             if isinstance(current_step_data, dict):
-                st.write(f"**Summary:** {current_step_data.get('summary', 'No summary available')}")
-                
+                st.write(
+                    f"**Summary:** {current_step_data.get('summary', 'No summary available')}"
+                )
+
                 # Display detailed information using expander
                 with st.expander("📖 Show Details", expanded=False):
-                    
+
                     # Concepts section
                     if current_step_data.get('concepts'):
                         st.subheader("🧠 Key Concepts")
-                        st.write(current_step_data.get('concepts', 'No concepts specified'))
-                    
+                        st.write(
+                            current_step_data.get('concepts',
+                                                  'No concepts specified'))
+                    # Theory section
+                    if current_step_data.get('theory'):
+                        st.subheader("Understand the Theory")
+                        st.write(
+                            current_step_data.get('theory',
+                                                  'No theory specified'))
+
                     # Process section
                     if current_step_data.get('process'):
                         st.subheader("⚙️ Building Process")
-                        st.write(current_step_data.get('process', 'No process details available'))
-                    
+                        st.write(
+                            current_step_data.get(
+                                'process', 'No process details available'))
+
                     # Code example section
                     if current_step_data.get('code_example'):
                         st.subheader("💻 Code Example")
-                        st.code(current_step_data.get('code_example', ''), language='python')
-                    
+                        st.code(current_step_data.get('code_example', ''),
+                                language='python')
+
                     # Tips section
                     if current_step_data.get('tips'):
                         st.subheader("💡 Tips & Best Practices")
-                        st.info(current_step_data.get('tips', 'No tips available'))
+                        st.info(
+                            current_step_data.get('tips', 'No tips available'))
             else:
                 # Fallback for old format (plain text)
                 st.write(current_step_data)
-            
+
             # Step completion toggle
             col1, col2, col3 = st.columns([2, 1, 1])
-            
+
             with col1:
                 step_completed = st.checkbox(
                     "Mark this step as completed",
                     value=st.session_state.step_completed[current_step],
-                    key=f"step_complete_{current_step}"
-                )
-                if step_completed != st.session_state.step_completed[current_step]:
-                    st.session_state.step_completed[current_step] = step_completed
+                    key=f"step_complete_{current_step}")
+                if step_completed != st.session_state.step_completed[
+                        current_step]:
+                    st.session_state.step_completed[
+                        current_step] = step_completed
                     st.rerun()
-            
+
             with col2:
                 if current_step > 0 and st.button("← Previous"):
                     st.session_state.current_step = current_step - 1
                     st.rerun()
-            
+
             with col3:
                 if current_step < total_steps - 1 and st.button("Next →"):
                     st.session_state.current_step = current_step + 1
                     st.rerun()
-            
+
             # AI Assistant
             st.markdown("---")
             st.subheader("🤖 AI Assistant")
-            st.write("Ask questions, request code help, or get explanations for this step:")
-            
-            user_question = st.text_area("Your question:", placeholder="e.g., How do I implement this feature? Can you show me an example?")
-            
-            if st.button("Get AI Help", use_container_width=True) and user_question:
+            st.write(
+                "Ask questions, request code help, or get explanations for this step:"
+            )
+
+            user_question = st.text_area(
+                "Your question:",
+                placeholder=
+                "e.g., How do I implement this feature? Can you show me an example?"
+            )
+
+            if st.button("Get AI Help",
+                         use_container_width=True) and user_question:
                 with st.spinner("Getting AI assistance..."):
                     project_context = f"Project: {project.get('name', '')} - {project.get('description', '')}"
-                    
+
                     # Handle both new detailed format and old text format
                     if isinstance(current_step_data, dict):
                         step_context = f"Current Step {current_step + 1}: {current_step_data.get('summary', 'No summary available')}"
@@ -468,18 +506,20 @@ def project_workspace():
                             step_context += f"\nConcepts: {current_step_data.get('concepts')}"
                     else:
                         step_context = f"Current Step {current_step + 1}: {current_step_data}"
-                    
-                    ai_response = get_ai_assistance(user_question, project_context, step_context)
-                    
+
+                    ai_response = get_ai_assistance(user_question,
+                                                    project_context,
+                                                    step_context)
+
                     st.markdown("### 💡 AI Response:")
                     st.write(ai_response)
-        
+
         # Project completion check
         if all(st.session_state.step_completed):
             st.markdown("---")
             st.success("🎉 Congratulations! You've completed this project!")
             st.balloons()
-            
+
             if st.button("Start New Project", use_container_width=True):
                 st.session_state.selected_project = None
                 st.session_state.project_steps = []
@@ -488,19 +528,20 @@ def project_workspace():
                 st.session_state.selected_domain = ""
                 st.session_state.projects = []
                 st.rerun()
-    
+
     else:
-        st.error("No steps available for this project. Please try selecting another project.")
+        st.error(
+            "No steps available for this project. Please try selecting another project."
+        )
+
 
 def main():
     """Main application function"""
-    st.set_page_config(
-        page_title="ProjectAI Learning Platform",
-        page_icon="🚀",
-        layout="wide",
-        initial_sidebar_state="collapsed"
-    )
-    
+    st.set_page_config(page_title="ProjectAI Learning Platform",
+                       page_icon="🚀",
+                       layout="wide",
+                       initial_sidebar_state="collapsed")
+
     # Custom CSS for minimalistic design
     st.markdown("""
     <style>
@@ -518,11 +559,12 @@ def main():
         color: #ff6b6b;
     }
     </style>
-    """, unsafe_allow_html=True)
-    
+    """,
+                unsafe_allow_html=True)
+
     # Initialize session state
     initialize_session_state()
-    
+
     # Route to appropriate page
     if st.session_state.page == "landing":
         landing_page()
@@ -535,6 +577,7 @@ def main():
     else:
         st.session_state.page = "landing"
         st.rerun()
+
 
 if __name__ == "__main__":
     main()
