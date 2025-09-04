@@ -141,9 +141,14 @@ def generate_project_steps(project_name, project_description):
         Description: {project_description}
         
         Provide 5-8 clear, actionable steps that a learner can follow.
-        Each step should be specific and include what the learner will accomplish.
+        For each step, provide:
+        1. summary: A brief overview of what this step accomplishes (1-2 sentences)
+        2. concepts: Key concepts and technologies involved in this step
+        3. process: Detailed explanation of how to complete this step
+        4. code_example: Sample code or pseudocode if applicable (optional)
+        5. tips: Helpful tips or best practices for this step
         
-        Return the response as a JSON array of strings, where each string is a step description.
+        Return the response as a JSON array with objects containing: summary, concepts, process, code_example, tips
         """
         
         response = client.models.generate_content(
@@ -390,8 +395,42 @@ def project_workspace():
         st.subheader(f"📋 Step {current_step + 1} of {total_steps}")
         
         if current_step < len(steps):
-            current_step_text = steps[current_step]
-            st.write(current_step_text)
+            current_step_data = steps[current_step]
+            
+            # Display step summary
+            if isinstance(current_step_data, dict):
+                st.write(f"**Summary:** {current_step_data.get('summary', 'No summary available')}")
+                
+                # Show details button
+                if st.button("📖 Show Details", key=f"show_details_{current_step}"):
+                    st.session_state[f"show_details_{current_step}"] = not st.session_state.get(f"show_details_{current_step}", False)
+                
+                # Display detailed information if expanded
+                if st.session_state.get(f"show_details_{current_step}", False):
+                    with st.expander("📚 Step Details", expanded=True):
+                        
+                        # Concepts section
+                        if current_step_data.get('concepts'):
+                            st.subheader("🧠 Key Concepts")
+                            st.write(current_step_data.get('concepts', 'No concepts specified'))
+                        
+                        # Process section
+                        if current_step_data.get('process'):
+                            st.subheader("⚙️ Building Process")
+                            st.write(current_step_data.get('process', 'No process details available'))
+                        
+                        # Code example section
+                        if current_step_data.get('code_example'):
+                            st.subheader("💻 Code Example")
+                            st.code(current_step_data.get('code_example', ''), language='python')
+                        
+                        # Tips section
+                        if current_step_data.get('tips'):
+                            st.subheader("💡 Tips & Best Practices")
+                            st.info(current_step_data.get('tips', 'No tips available'))
+            else:
+                # Fallback for old format (plain text)
+                st.write(current_step_data)
             
             # Step completion toggle
             col1, col2, col3 = st.columns([2, 1, 1])
@@ -426,7 +465,14 @@ def project_workspace():
             if st.button("Get AI Help", use_container_width=True) and user_question:
                 with st.spinner("Getting AI assistance..."):
                     project_context = f"Project: {project.get('name', '')} - {project.get('description', '')}"
-                    step_context = f"Current Step {current_step + 1}: {current_step_text}"
+                    
+                    # Handle both new detailed format and old text format
+                    if isinstance(current_step_data, dict):
+                        step_context = f"Current Step {current_step + 1}: {current_step_data.get('summary', 'No summary available')}"
+                        if current_step_data.get('concepts'):
+                            step_context += f"\nConcepts: {current_step_data.get('concepts')}"
+                    else:
+                        step_context = f"Current Step {current_step + 1}: {current_step_data}"
                     
                     ai_response = get_ai_assistance(user_question, project_context, step_context)
                     
